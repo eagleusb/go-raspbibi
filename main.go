@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"sort"
 	"strings"
+	"syscall"
 )
 
 var features = map[string]func(context.Context){}
@@ -43,12 +44,13 @@ func main() {
 	// Set up global signal handling for graceful shutdown
 	ctx, cancel := context.WithCancel(context.Background())
 	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, os.Interrupt)
+	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
 
 	go func() {
 		<-sigChan
-		fmt.Println("\nInterrupted. Stopping after current operation completes...")
+		signal.Stop(sigChan)
 		cancel()
+		fmt.Println("\nInterrupted. Stopping after current operation completes...")
 	}()
 
 	run(ctx)
