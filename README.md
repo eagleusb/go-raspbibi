@@ -93,17 +93,22 @@ The first matching rule wins.
 | Year such as `1999` or `2024` | `/mnt/sdb/movies-hd` |
 
 - Put exceptions before general rules and use absolute paths.
-- Torrents stay put if no rule matches or the match has an empty destination.
+- A matching torrent must contain a video file with one of these extensions, ignoring case:
+  `.avi`, `.flv`, `.m2ts`, `.m4v`, `.mkv`, `.mov`, `.mp4`, `.mpeg`, `.mpg`,
+  `.webm`, or `.wmv`. Other files in a qualifying torrent move with it.
+- Torrents stay put if no rule matches, the match has an empty destination, or no
+  supported video file is present.
 
 ### Preview
 
 ```sh
 TR_TORRENT_NAME='Example.Show.S01E02.1080p' \
-TR_TORRENT_HASH='0123456789abcdef0123456789abcdef01234567' \
+TR_TORRENT_HASH='<torrent-info-hash>' \
 ./bin/raspbibi route -dry-run
 ```
 
-- Dry-run previews the destination without moving data or calling RPC.
+- Dry-run reads the torrent file list over RPC to preview the destination without
+  moving data. Use the hash of a torrent available to the configured daemon.
 - The hook runs once metadata is available. It checks the final download directory
   before skipping a torrent whose current directory matches the destination.
 - Relocation moves partial data immediately. Active torrents resume after the move.
