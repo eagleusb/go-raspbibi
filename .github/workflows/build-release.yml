@@ -27,7 +27,7 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags osusergo -o dist/raspbibi-linux-amd64 .
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -tags osusergo -o dist/raspbibi-linux-arm64 .
           CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -tags osusergo -o dist/raspbibi-linux-armv7 .
-          sha256sum dist/raspbibi-* > dist/SHA256SUMS
+          (cd dist && sha256sum raspbibi-* > SHA256SUMS)
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
         env:
