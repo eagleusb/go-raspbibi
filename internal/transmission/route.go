@@ -38,6 +38,14 @@ func run(ctx context.Context, rules []routeRule, torrent Torrent, client Client,
 		fmt.Fprintf(output, "Keeping %q in its existing download folder\n", torrent.Name)
 		return nil
 	}
+	hasVideo, err := client.HasVideo(ctx, torrent.Hash)
+	if err != nil {
+		return fmt.Errorf("check torrent files: %w", err)
+	}
+	if !hasVideo {
+		fmt.Fprintf(output, "Keeping %q: no supported video files\n", torrent.Name)
+		return nil
+	}
 	destination := filepath.Clean(rule.destination)
 	if dryRun {
 		fmt.Fprintf(output, "[DRY-RUN] Would request relocation of %q to %q (rule %q)\n", torrent.Name, destination, rule.name)

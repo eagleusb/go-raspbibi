@@ -17,7 +17,7 @@ func init() {
 
 func runTransmissionRoute(ctx context.Context) {
 	fs := flag.NewFlagSet("route", flag.ExitOnError)
-	dryRun := fs.Bool("dry-run", false, "Show the matched destination without filesystem changes or RPC requests")
+	dryRun := fs.Bool("dry-run", false, "Show the matched destination using a read-only RPC request")
 	timeout := fs.Duration("timeout", 30*time.Second, "Maximum RPC request duration")
 	fs.Parse(os.Args[1:])
 	if fs.NArg() != 0 || *timeout <= 0 {

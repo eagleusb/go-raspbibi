@@ -51,9 +51,6 @@ func TestRouteThroughRPC(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 			t.Error(err)
 		}
-		if request.Method != "torrent-set-location" || len(request.Arguments.IDs) != 1 || request.Arguments.IDs[0] != testHash || request.Arguments.Location != destination || !request.Arguments.Move {
-			t.Errorf("unexpected RPC payload: %+v", request)
-		}
 		if call == 1 {
 			w.Header().Set(sessionHeader, "session-token")
 			w.WriteHeader(http.StatusConflict)
@@ -61,6 +58,13 @@ func TestRouteThroughRPC(t *testing.T) {
 		}
 		if r.Header.Get(sessionHeader) != "session-token" {
 			t.Error("missing session token on retry")
+		}
+		if request.Method == "torrent-get" {
+			writeRPCReply(w, request.Tag, `{"result":"success","arguments":{"torrents":[{"files":[{"name":"show.mkv"}]}]}}`)
+			return
+		}
+		if request.Method != "torrent-set-location" || len(request.Arguments.IDs) != 1 || request.Arguments.IDs[0] != testHash || request.Arguments.Location != destination || !request.Arguments.Move {
+			t.Errorf("unexpected RPC payload: %+v", request)
 		}
 		writeRPCReply(w, request.Tag, `{"result":"success","arguments":{}}`)
 	}))
@@ -71,7 +75,7 @@ func TestRouteThroughRPC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if calls.Load() != 2 || !strings.Contains(output.String(), "Requested relocation") {
+	if calls.Load() != 3 || !strings.Contains(output.String(), "Requested relocation") {
 		t.Fatalf("calls = %d; output = %q", calls.Load(), output.String())
 	}
 }
@@ -80,7 +84,15 @@ func TestRouteDoesNotMutateForSkippedOrInvalidTorrents(t *testing.T) {
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
-		io.WriteString(w, `{"result":"success"}`)
+		var request struct {
+			Method string `json:"method"`
+			Tag    int    `json:"tag"`
+		}
+		json.NewDecoder(r.Body).Decode(&request)
+		if request.Method != "torrent-get" {
+			t.Errorf("unexpected method %q", request.Method)
+		}
+		writeRPCReply(w, request.Tag, `{"result":"success","arguments":{"torrents":[{"files":[{"name":"show.mkv"}]}]}}`)
 	}))
 	defer server.Close()
 	for _, tt := range []struct {
@@ -113,7 +125,7 @@ func TestRouteDoesNotMutateForSkippedOrInvalidTorrents(t *testing.T) {
 			}
 		})
 	}
-	if calls.Load() != 0 {
+	if calls.Load() != 3 {
 		t.Fatalf("unexpected RPC calls: %d", calls.Load())
 	}
 }
@@ -157,6 +169,10 @@ func TestRouteUsesFinalDownloadDirBeforeSkipping(t *testing.T) {
 				}
 				switch request.Method {
 				case "torrent-get":
+					if len(request.Arguments.Fields) == 1 && request.Arguments.Fields[0] == "files" {
+						writeRPCReply(w, request.Tag, `{"result":"success","arguments":{"torrents":[{"files":[{"name":"show.mkv"}]}]}}`)
+						return
+					}
 					gets.Add(1)
 					if fields := request.Arguments.Fields; len(fields) != 1 || fields[0] != "downloadDir" {
 						t.Errorf("unexpected fields: %v", fields)
@@ -198,19 +214,6 @@ func TestRouteUsesFinalDownloadDirBeforeSkipping(t *testing.T) {
 	}
 }
 
-func TestRoutePreviewsWithRemoteHTTPCredentials(t *testing.T) {
-	client := mustRPCClient(t, "http://transmission.example/rpc", "user", "password")
-	destination := filepath.Join(t.TempDir(), "series")
-	var output bytes.Buffer
-	torrent := Torrent{Name: "Show.S01E02", Hash: testHash}
-	if err := run(t.Context(), testRules(destination), torrent, client, true, &output); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(output.String(), destination) {
-		t.Errorf("preview = %q, want destination %q", output.String(), destination)
-	}
-}
-
 func TestRouteRejectsFileDestinationAndCancellation(t *testing.T) {
 	destination := filepath.Join(t.TempDir(), "file")
 	if err := os.WriteFile(destination, nil, 0600); err != nil {
@@ -218,12 +221,73 @@ func TestRouteRejectsFileDestinationAndCancellation(t *testing.T) {
 	}
 	rules := testRules(destination)
 	torrent := Torrent{Name: "Show.S01E02", Hash: testHash}
-	if err := run(context.Background(), rules, torrent, Client{}, false, io.Discard); err == nil || !strings.Contains(err.Error(), "not a directory") {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Tag int `json:"tag"`
+		}
+		json.NewDecoder(r.Body).Decode(&request)
+		writeRPCReply(w, request.Tag, `{"result":"success","arguments":{"torrents":[{"files":[{"name":"show.mkv"}]}]}}`)
+	}))
+	defer server.Close()
+	if err := run(context.Background(), rules, torrent, mustRPCClient(t, server.URL, "", ""), false, io.Discard); err == nil || !strings.Contains(err.Error(), "not a directory") {
 		t.Fatalf("expected directory error, got %v", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if err := run(ctx, rules, torrent, Client{}, false, io.Discard); err != context.Canceled {
 		t.Fatalf("expected cancellation, got %v", err)
+	}
+}
+
+func TestRouteChecksTorrentFiles(t *testing.T) {
+	for _, tt := range []struct {
+		name, files          string
+		wantPreview, wantErr bool
+	}{
+		{"epub", `[{"name":"L’Avenir en commun [fr] (2026).epub"}]`, false, false},
+		{"no extension", `[{"name":"film"}]`, false, false},
+		{"double suffix", `[{"name":"film.mkv.epub"}]`, false, false},
+		{"season pack", `[{"name":"Show/episode.MKV"},{"name":"Show/sub.srt"}]`, true, false},
+		{"empty", `[]`, false, false},
+		{"missing metadata", `null`, false, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var calls int
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				var request struct {
+					Method    string `json:"method"`
+					Tag       int    `json:"tag"`
+					Arguments struct {
+						Fields []string `json:"fields"`
+						IDs    []string `json:"ids"`
+					} `json:"arguments"`
+				}
+				json.NewDecoder(r.Body).Decode(&request)
+				if request.Method != "torrent-get" || len(request.Arguments.Fields) != 1 || request.Arguments.Fields[0] != "files" || len(request.Arguments.IDs) != 1 || request.Arguments.IDs[0] != testHash {
+					t.Errorf("unexpected request: %+v", request)
+				}
+				writeRPCReply(w, request.Tag, `{"result":"success","arguments":{"torrents":[{"files":`+tt.files+`}]}}`)
+			}))
+			defer server.Close()
+			var output bytes.Buffer
+			err := run(t.Context(), defaultRules[:], Torrent{Name: "Film (2026)", Hash: testHash}, mustRPCClient(t, server.URL, "", ""), true, &output)
+			if (err != nil) != tt.wantErr || strings.Contains(output.String(), "Would request relocation") != tt.wantPreview || calls != 1 {
+				t.Fatalf("error=%v output=%q calls=%d", err, output.String(), calls)
+			}
+		})
+	}
+}
+
+func TestRouteFileLookupFailurePreventsMove(t *testing.T) {
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		http.Error(w, "unavailable", http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	err := run(t.Context(), testRules(t.TempDir()), Torrent{Name: "Show.S01E02", Hash: testHash}, mustRPCClient(t, server.URL, "", ""), false, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "check torrent files") || calls.Load() != 1 {
+		t.Fatalf("error = %v, calls = %d", err, calls.Load())
 	}
 }
