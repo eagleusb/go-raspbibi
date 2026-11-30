@@ -25,11 +25,15 @@ var defaultRules = [...]routeRule{
 		pattern:     regexp.MustCompile(`(^|[ ._(])(19|20)[0-9]{2}([ ._)]|$)`),
 		destination: "/mnt/sdb/movies-hd",
 	},
+	{
+		name:        "ebooks",
+		destination: "/mnt/sda/ebooks",
+	},
 }
 
 func matchRoute(rules []routeRule, name string) (routeRule, bool) {
 	for _, rule := range rules {
-		if rule.pattern.MatchString(name) {
+		if rule.pattern != nil && rule.pattern.MatchString(name) {
 			return rule, true
 		}
 	}

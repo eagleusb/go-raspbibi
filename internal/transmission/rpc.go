@@ -52,22 +52,24 @@ func (c Client) Move(ctx context.Context, hash, destination string) error {
 	return c.rpc.TorrentSetLocationHash(ctx, hash, destination, true)
 }
 
-// HasVideo reports whether the torrent contains a supported video file.
-func (c Client) HasVideo(ctx context.Context, hash string) (bool, error) {
+// FileTypes reports whether the torrent contains supported video or ebook files.
+func (c Client) FileTypes(ctx context.Context, hash string) (hasVideo, hasEbook bool, err error) {
 	torrents, err := c.rpc.TorrentGetHashes(ctx, []string{"files"}, []string{hash})
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	if len(torrents) != 1 || torrents[0].Files == nil {
-		return false, fmt.Errorf("Transmission RPC must return one torrent with a file list")
+		return false, false, fmt.Errorf("Transmission RPC must return one torrent with a file list")
 	}
 	for _, file := range torrents[0].Files {
 		switch strings.ToLower(filepath.Ext(file.Name)) {
 		case ".avi", ".flv", ".m2ts", ".m4v", ".mkv", ".mov", ".mp4", ".mpeg", ".mpg", ".webm", ".wmv":
-			return true, nil
+			hasVideo = true
+		case ".epub", ".pdf", ".mobi", ".azw", ".azw3", ".fb2", ".djvu":
+			hasEbook = true
 		}
 	}
-	return false, nil
+	return hasVideo, hasEbook, nil
 }
 
 // DownloadDir returns the absolute download directory for the given torrent.
