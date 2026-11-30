@@ -84,24 +84,24 @@ sudo systemctl start transmission-daemon
 ### Routing rules
 
 Edit the [built-in rules](internal/transmission/rules.go) and rebuild to change routing.
-The first matching rule wins.
 
-| Match | Destination |
+| Priority | Torrent and file match | Destination |
+| --- | --- | --- |
+| 1 | Name starts with `Plus.belle.la.vie.encore.plus.belle.S03E123` (season 3, three-digit episode) and contains a supported video file | `/mnt/sdb/mylen/Plus.belle.la.vie.encore.plus.belle/s03` |
+| 2 | Name contains a series marker such as `S01E02`, `S02`, or `1x02` and contains a supported video file | `/mnt/sda/series` |
+| 3 | Name contains a year such as `1999` or `2024` and contains a supported video file | `/mnt/sdb/movies-hd` |
+| 4 | Contains a supported ebook file and no supported video file | `/mnt/sda/ebooks` |
+
+| File type | Supported extensions, ignoring case |
 | --- | --- |
-| `Plus.belle.la.vie.encore.plus.belle.S03E123` (season 3, three-digit episode) | `/mnt/sdb/mylen/Plus.belle.la.vie.encore.plus.belle/s03` |
-| Series markers such as `S01E02`, `S02`, or `1x02` | `/mnt/sda/series` |
-| Year such as `1999` or `2024` | `/mnt/sdb/movies-hd` |
-| Ebook files such as `.epub` or `.pdf` | `/mnt/sda/ebooks` |
+| Video | `.avi`, `.flv`, `.m2ts`, `.m4v`, `.mkv`, `.mov`, `.mp4`, `.mpeg`, `.mpg`, `.webm`, `.wmv` |
+| Ebook | `.epub`, `.pdf`, `.mobi`, `.azw`, `.azw3`, `.fb2`, `.djvu` |
 
-- Put exceptions before general rules and use absolute paths.
-- Video rules require a file with one of these extensions, ignoring case:
-  `.avi`, `.flv`, `.m2ts`, `.m4v`, `.mkv`, `.mov`, `.mp4`, `.mpeg`, `.mpg`,
-  `.webm`, or `.wmv`.
-- Ebook routing recognizes `.epub`, `.pdf`, `.mobi`, `.azw`, `.azw3`, `.fb2`,
-  and `.djvu`, ignoring case. Video rules take precedence for mixed torrents when
-  the torrent name matches a video rule. Other files move with a qualifying torrent.
-- Torrents stay put when no rule matches, a matching rule has an empty destination,
-  or no supported video or ebook file qualifies for a rule.
+Video rules use the first matching name rule. A matching rule with an empty
+destination keeps the torrent in place. A torrent containing both video and ebook
+files follows a matching video rule, or stays in place if its name matches none.
+All files in a qualifying torrent move together. Put exceptions before general
+rules and use absolute destinations.
 
 ### Preview
 
