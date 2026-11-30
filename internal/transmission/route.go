@@ -34,17 +34,31 @@ func run(ctx context.Context, rules []routeRule, torrent Torrent, client Client,
 		return err
 	}
 	rule, matched := matchRoute(rules, torrent.Name)
-	if !matched || rule.destination == "" {
+	if matched && rule.destination == "" {
 		fmt.Fprintf(output, "Keeping %q in its existing download folder\n", torrent.Name)
 		return nil
 	}
-	hasVideo, err := client.HasVideo(ctx, torrent.Hash)
+	var ebookRule routeRule
+	for _, candidate := range rules {
+		if candidate.name == "ebooks" && candidate.pattern == nil {
+			ebookRule = candidate
+			break
+		}
+	}
+	if !matched && ebookRule.name == "" {
+		fmt.Fprintf(output, "Keeping %q in its existing download folder\n", torrent.Name)
+		return nil
+	}
+	hasVideo, hasEbook, err := client.FileTypes(ctx, torrent.Hash)
 	if err != nil {
 		return fmt.Errorf("check torrent files: %w", err)
 	}
-	if !hasVideo {
-		fmt.Fprintf(output, "Keeping %q: no supported video files\n", torrent.Name)
-		return nil
+	if !matched || !hasVideo {
+		if hasVideo || !hasEbook || ebookRule.name == "" || ebookRule.destination == "" {
+			fmt.Fprintf(output, "Keeping %q: no matching supported files\n", torrent.Name)
+			return nil
+		}
+		rule = ebookRule
 	}
 	destination := filepath.Clean(rule.destination)
 	if dryRun {

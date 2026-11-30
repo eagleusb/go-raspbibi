@@ -91,13 +91,17 @@ The first matching rule wins.
 | `Plus.belle.la.vie.encore.plus.belle.S03E123` (season 3, three-digit episode) | `/mnt/sdb/mylen/Plus.belle.la.vie.encore.plus.belle/s03` |
 | Series markers such as `S01E02`, `S02`, or `1x02` | `/mnt/sda/series` |
 | Year such as `1999` or `2024` | `/mnt/sdb/movies-hd` |
+| Ebook files such as `.epub` or `.pdf` | `/mnt/sda/ebooks` |
 
 - Put exceptions before general rules and use absolute paths.
-- A matching torrent must contain a video file with one of these extensions, ignoring case:
+- Video rules require a file with one of these extensions, ignoring case:
   `.avi`, `.flv`, `.m2ts`, `.m4v`, `.mkv`, `.mov`, `.mp4`, `.mpeg`, `.mpg`,
-  `.webm`, or `.wmv`. Other files in a qualifying torrent move with it.
-- Torrents stay put if no rule matches, the match has an empty destination, or no
-  supported video file is present.
+  `.webm`, or `.wmv`.
+- Ebook routing recognizes `.epub`, `.pdf`, `.mobi`, `.azw`, `.azw3`, `.fb2`,
+  and `.djvu`, ignoring case. Video rules take precedence for mixed torrents when
+  the torrent name matches a video rule. Other files move with a qualifying torrent.
+- Torrents stay put when no rule matches, a matching rule has an empty destination,
+  or no supported video or ebook file qualifies for a rule.
 
 ### Preview
 

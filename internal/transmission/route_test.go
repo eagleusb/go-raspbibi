@@ -244,9 +244,9 @@ func TestRouteChecksTorrentFiles(t *testing.T) {
 		name, files          string
 		wantPreview, wantErr bool
 	}{
-		{"epub", `[{"name":"L’Avenir en commun [fr] (2026).epub"}]`, false, false},
+		{"epub", `[{"name":"L’Avenir en commun [fr] (2026).epub"}]`, true, false},
 		{"no extension", `[{"name":"film"}]`, false, false},
-		{"double suffix", `[{"name":"film.mkv.epub"}]`, false, false},
+		{"double suffix", `[{"name":"film.mkv.epub"}]`, true, false},
 		{"season pack", `[{"name":"Show/episode.MKV"},{"name":"Show/sub.srt"}]`, true, false},
 		{"empty", `[]`, false, false},
 		{"missing metadata", `null`, false, true},
@@ -289,5 +289,95 @@ func TestRouteFileLookupFailurePreventsMove(t *testing.T) {
 	err := run(t.Context(), testRules(t.TempDir()), Torrent{Name: "Show.S01E02", Hash: testHash}, mustRPCClient(t, server.URL, "", ""), false, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "check torrent files") || calls.Load() != 1 {
 		t.Fatalf("error = %v, calls = %d", err, calls.Load())
+	}
+}
+
+func TestEbookRouting(t *testing.T) {
+	for _, tt := range []struct {
+		name, torrentName, files, wantRule string
+	}{
+		{"epub with year", "L’Avenir en commun [fr] (2026).epub", `[{"name":"L’Avenir en commun [fr] (2026).epub"}]`, "ebooks"},
+		{"collection", "Collected books", `[{"name":"collection/book.EPUB"},{"name":"collection/cover.jpg"}]`, "ebooks"},
+		{"pdf", "Reference", `[{"name":"manual.PDF"}]`, "ebooks"},
+		{"mobi", "Book", `[{"name":"book.mobi"}]`, "ebooks"},
+		{"no ebook extension", "Book", `[{"name":"book.epub.zip"}]`, ""},
+		{"video and ebook", "Film.2026", `[{"name":"film.mkv"},{"name":"book.epub"}]`, "movies"},
+		{"unmatched video and ebook", "Collection", `[{"name":"film.mkv"},{"name":"book.epub"}]`, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var request struct {
+					Tag int `json:"tag"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+					t.Error(err)
+					return
+				}
+				writeRPCReply(w, request.Tag, `{"result":"success","arguments":{"torrents":[{"files":`+tt.files+`}]}}`)
+			}))
+			defer server.Close()
+			var output bytes.Buffer
+			err := run(t.Context(), defaultRules[:], Torrent{Name: tt.torrentName, Hash: testHash}, mustRPCClient(t, server.URL, "", ""), true, &output)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.wantRule == "" {
+				if strings.Contains(output.String(), "Would request relocation") {
+					t.Fatalf("unexpected preview: %s", output.String())
+				}
+			} else if !strings.Contains(output.String(), `(rule "`+tt.wantRule+`")`) {
+				t.Fatalf("expected rule %q in %q", tt.wantRule, output.String())
+			}
+			if tt.wantRule == "ebooks" && !strings.Contains(output.String(), "/mnt/sda/ebooks") {
+				t.Fatalf("unexpected destination: %s", output.String())
+			}
+		})
+	}
+}
+
+func TestEbookRelocation(t *testing.T) {
+	destination := t.TempDir()
+	rules := append([]routeRule(nil), defaultRules[:]...)
+	for i := range rules {
+		if rules[i].name == "ebooks" {
+			rules[i].destination = destination
+		}
+	}
+	var moves int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Method    string `json:"method"`
+			Tag       int    `json:"tag"`
+			Arguments struct {
+				IDs      []string `json:"ids"`
+				Location string   `json:"location"`
+				Move     bool     `json:"move"`
+			} `json:"arguments"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Error(err)
+			return
+		}
+		if len(request.Arguments.IDs) != 1 || request.Arguments.IDs[0] != testHash {
+			t.Errorf("unexpected torrent IDs: %v", request.Arguments.IDs)
+		}
+		switch request.Method {
+		case "torrent-get":
+			writeRPCReply(w, request.Tag, `{"result":"success","arguments":{"torrents":[{"files":[{"name":"book.epub"}]}]}}`)
+		case "torrent-set-location":
+			moves++
+			if request.Arguments.Location != destination || !request.Arguments.Move {
+				t.Errorf("unexpected relocation: %+v", request.Arguments)
+			}
+			writeRPCReply(w, request.Tag, `{"result":"success"}`)
+		default:
+			t.Errorf("unexpected method %q", request.Method)
+		}
+	}))
+	defer server.Close()
+	var output bytes.Buffer
+	err := run(t.Context(), rules, Torrent{Name: "Book collection", Hash: testHash}, mustRPCClient(t, server.URL, "", ""), false, &output)
+	if err != nil || moves != 1 || !strings.Contains(output.String(), "Requested relocation") {
+		t.Fatalf("error = %v, moves = %d, output = %q", err, moves, output.String())
 	}
 }
