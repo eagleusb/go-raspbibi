@@ -87,7 +87,7 @@ Edit the [built-in rules](internal/transmission/rules.go) and rebuild to change 
 
 | Priority | Torrent and file match | Destination |
 | --- | --- | --- |
-| 1 | Name starts with `Plus.belle.la.vie.encore.plus.belle.S03E123` (season 3, three-digit episode) and contains a supported video file | `/mnt/sdb/mylen/Plus.belle.la.vie.encore.plus.belle/s03` |
+| 1 | Name starts with `Plus.belle.la.vie.encore.plus.belle.S03E` followed by a three-digit episode and contains a supported video file | `/mnt/sdb/mylen/Plus.belle.la.vie.encore.plus.belle/s03` |
 | 2 | Name contains a series marker such as `S01E02`, `S02`, or `1x02` and contains a supported video file | `/mnt/sda/series` |
 | 3 | Name contains a year such as `1999` or `2024` and contains a supported video file | `/mnt/sdb/movies-hd` |
 | 4 | Contains a supported ebook file and no supported video file | `/mnt/sda/ebooks` |
