@@ -6,12 +6,27 @@
 
 ## Configuration
 
-Copy [config.example.toml](config.example.toml) to
-`${XDG_CONFIG_HOME:-$HOME/.config}/raspbibi/config.toml` to customize settings.
-Omitted settings use built-in defaults. CLI flags take precedence.
+All commands read `/etc/raspbibi/config.toml`. Install the
+[example](config.example.toml) as shown below, or substitute your existing
+per-user TOML file. The file is root-owned and readable by service accounts.
 
-Use the config directory of the account running the command, including for
-`sudo`, cron, and the Transmission hook. Use absolute paths for scheduled jobs.
+```sh
+sudo install -d -o root -g root -m 0755 /etc/raspbibi
+sudo install -o root -g root -m 0644 config.example.toml /etc/raspbibi/config.toml
+```
+
+Omitted settings use built-in defaults. CLI flags take precedence. Use absolute
+paths for scheduled jobs. Keep RPC credentials in the [service environment](#rpc).
+
+## Permissions
+
+- `chown` generally needs root to change file owners. A dry run only needs
+  access to inspect the target tree.
+- `smart` needs access to the block devices and their SMART commands. Typically,
+  run it with `sudo`.
+- `route` and `prune` need Transmission RPC access. The hook runs as the
+  Transmission service account.
+- `mover` needs read access to source files and write access to the affected directories.
 
 ## Transmission
 
@@ -156,7 +171,7 @@ Set the scheduled job's timeout and dry-run mode in `[prune]`.
 Apply shared ownership and permissions to media trees. Jellyfin can read media
 and delete entries from writable parent directories.
 
-Set the target in the running account's configuration.
+Set the target in `/etc/raspbibi/config.toml`.
 
 ```toml
 [chown]
@@ -183,7 +198,7 @@ sudo /usr/local/bin/raspbibi chown -dry-run
 - Set `"umask": "002"` in Transmission's `settings.json` for group-writable
   downloads. If Jellyfin creates shared files, set `UMask=0002` in its service.
 
-Run this from the crontab of the account with the `[chown]` target configured.
+Set the `[chown]` target before adding this job to root's crontab.
 
 > daily cron at 04:00
 

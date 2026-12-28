@@ -5,12 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/user"
-	"path/filepath"
 	"time"
 
 	"github.com/pelletier/go-toml/v2"
 )
+
+const configPath = "/etc/raspbibi/config.toml"
 
 type configDuration time.Duration
 
@@ -55,7 +55,7 @@ type smartConfig struct {
 	Timeout configDuration `toml:"timeout"`
 }
 
-func loadConfig() (config, error) {
+func loadConfig(path string) (config, error) {
 	cfg := config{
 		Chown: chownConfig{Path: ".", User: "jellyfin", Group: "jellyfin"},
 		Mover: moverConfig{Src: ".", Dst: "/mnt/sdb/movies-hd", Algo: "sampling"},
@@ -67,16 +67,6 @@ func loadConfig() (config, error) {
 		},
 	}
 
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		// Cron and service accounts may run without HOME in the environment.
-		account, lookupErr := user.Current()
-		if lookupErr != nil || account.HomeDir == "" {
-			return cfg, fmt.Errorf("locate user configuration directory: %w", err)
-		}
-		dir = filepath.Join(account.HomeDir, ".config")
-	}
-	path := filepath.Join(dir, "raspbibi", "config.toml")
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return cfg, nil

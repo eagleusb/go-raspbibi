@@ -41,7 +41,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	cfg, err := loadConfig()
+	cfg, err := loadConfig(configPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Configuration error: %v\n", err)
 		os.Exit(1)
