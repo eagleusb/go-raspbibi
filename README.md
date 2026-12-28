@@ -6,24 +6,9 @@
 
 ## User configuration
 
-The optional configuration file is `~/.config/raspbibi/config.toml` on Debian.
-If `XDG_CONFIG_HOME` is set, the path is
-`$XDG_CONFIG_HOME/raspbibi/config.toml`. To start with the built-in defaults,
-copy [config.example.toml](config.example.toml) to that location.
-
-```sh
-config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/raspbibi"
-mkdir -p "$config_dir"
-cp config.example.toml "$config_dir/config.toml"
-```
-
-If you previously created a JSON configuration, transfer your settings to the
-corresponding tables in `config.toml`. Omitted settings use built-in defaults. Command-line flags override file values
-where a flag is available. SMART devices are configured as direct paths under
-`/dev`, and the SMART timeout applies to each disk. Relative directory settings
-are resolved from the working directory. When running via sudo or as a service,
-put the configuration in the directory used by that invocation. Transmission
-RPC connection settings continue to come from the environment variables below.
+Copy [config.example.toml](config.example.toml) to
+`${XDG_CONFIG_HOME:-$HOME/.config}/raspbibi/config.toml` to customize settings.
+Omitted settings use built-in defaults. CLI flags take precedence.
 
 ## Transmission
 
@@ -208,17 +193,10 @@ raspbibi mover -src /mnt/sda/downloads -dst /mnt/sdb/movies-hd -dry-run
 
 ## SMART disk health
 
-On Debian, install `smartmontools` and run the overview with permission to
-read the drives.
+Install `smartmontools`, then run:
 
 ```sh
-sudo apt install smartmontools
-sudo /usr/local/bin/raspbibi smart
+sudo raspbibi smart
 ```
 
-By default the report covers `/dev/sda` and `/dev/sdb`. It reads disk presence and
-capacity from sysfs and queries each detected disk once with `smartctl` for
-health, temperature, power-on hours, and selected ATA error counters when
-available. Missing disks and incomplete SMART queries are reported per disk.
-The command exits nonzero when the overview is incomplete. Drive health
-warnings appear in the report.
+The default disks are `/dev/sda` and `/dev/sdb`.
