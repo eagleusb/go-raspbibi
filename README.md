@@ -4,7 +4,7 @@
   <img width="600" height="600" alt="raspbibi-600-600" src="https://github.com/user-attachments/assets/5a1550d9-a75f-489e-92b3-912c7dc8a073" />
 </p>
 
-## User configuration
+## Configuration
 
 Copy [config.example.toml](config.example.toml) to
 `${XDG_CONFIG_HOME:-$HOME/.config}/raspbibi/config.toml` to customize settings.
@@ -17,7 +17,7 @@ Use the config directory of the account running the command, including for
 
 `raspbibi route` moves newly added torrents via RPC.
 
-### Build and install
+### Installation
 
 Go 1.26+. Choose one build.
 
@@ -38,7 +38,7 @@ Replace `bin/raspbibi` below if you cross-built.
 sudo install -m 0755 bin/raspbibi /usr/local/bin/raspbibi
 ```
 
-#### Enable the hook
+#### Hook
 
 For Transmission 4.1.0 beta2, stop the daemon and edit its active `settings.json`.
 
@@ -61,7 +61,7 @@ Merge these settings into the file.
 - Mount the media filesystems and create writable destination directories.
 - RPC defaults to `http://127.0.0.1:9091/transmission/rpc` without authentication.
 
-#### Optional remote RPC
+#### RPC
 
 Set `TRANSMISSION_RPC_URL` for a remote endpoint. Supply RPC settings as
 environment variables for each invocation, including any prune cron job.
@@ -77,7 +77,7 @@ TRANSMISSION_RPC_PASSWORD=your-password
 - Set the username and original password only when the server requires authentication.
   Authenticated RPC requires HTTPS outside loopback.
 
-#### Start Transmission
+#### Startup
 
 For shared media, configure [ownership and permissions](#chown) before starting
 Transmission. If you configured an RPC environment file, add it with
@@ -92,7 +92,7 @@ EnvironmentFile=/etc/raspbibi/transmission.env
 sudo systemctl start transmission-daemon
 ```
 
-### Routing rules
+### Routing
 
 Edit the [built-in rules](internal/transmission/rules.go) and rebuild to change routing.
 
@@ -213,7 +213,7 @@ raspbibi mover -dry-run
   the destination. A failed comparison leaves both files in place.
 - Use `-dry-run=false` to apply moves regardless of the configured dry-run mode.
 
-## SMART disk health
+## SMART
 
 Install `smartmontools`, then run the command below.
 
