@@ -16,12 +16,12 @@ func init() {
 	features["chown"] = runChown
 }
 
-func runChown(ctx context.Context) {
+func runChown(ctx context.Context, settings config) {
 	fs := flag.NewFlagSet("chown", flag.ExitOnError)
-	path := fs.String("path", ".", "Target directory")
-	username := fs.String("user", "jellyfin", "Owner username")
-	groupname := fs.String("group", "jellyfin", "Shared group name")
-	dryRun := fs.Bool("dry-run", false, "Show what would happen without making changes")
+	path := fs.String("path", settings.Chown.Path, "Target directory")
+	username := fs.String("user", settings.Chown.User, "Owner username")
+	groupname := fs.String("group", settings.Chown.Group, "Shared group name")
+	dryRun := fs.Bool("dry-run", settings.Chown.DryRun, "Show what would happen without making changes")
 	fs.Parse(os.Args[1:])
 
 	if fs.NArg() > 0 {

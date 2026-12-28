@@ -4,6 +4,27 @@
   <img width="600" height="600" alt="raspbibi-600-600" src="https://github.com/user-attachments/assets/5a1550d9-a75f-489e-92b3-912c7dc8a073" />
 </p>
 
+## User configuration
+
+The optional configuration file is `~/.config/raspbibi/config.toml` on Debian.
+If `XDG_CONFIG_HOME` is set, the path is
+`$XDG_CONFIG_HOME/raspbibi/config.toml`. To start with the built-in defaults,
+copy [config.example.toml](config.example.toml) to that location.
+
+```sh
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/raspbibi"
+mkdir -p "$config_dir"
+cp config.example.toml "$config_dir/config.toml"
+```
+
+If you previously created a JSON configuration, transfer your settings to the
+corresponding tables in `config.toml`. Omitted settings use built-in defaults. Command-line flags override file values
+where a flag is available. SMART devices are configured as direct paths under
+`/dev`, and the SMART timeout applies to each disk. Relative directory settings
+are resolved from the working directory. When running via sudo or as a service,
+put the configuration in the directory used by that invocation. Transmission
+RPC connection settings continue to come from the environment variables below.
+
 ## Transmission
 
 `raspbibi route` moves newly added torrents via RPC.
@@ -184,3 +205,20 @@ raspbibi mover -src /mnt/sda/downloads -dst /mnt/sdb/movies-hd -dry-run
   a duplicate source after byte-for-byte verification. Differing files overwrite
   the destination. A failed comparison leaves both files in place.
 - Remove `-dry-run` to apply moves.
+
+## SMART disk health
+
+On Debian, install `smartmontools` and run the overview with permission to
+read the drives.
+
+```sh
+sudo apt install smartmontools
+sudo /usr/local/bin/raspbibi smart
+```
+
+By default the report covers `/dev/sda` and `/dev/sdb`. It reads disk presence and
+capacity from sysfs and queries each detected disk once with `smartctl` for
+health, temperature, power-on hours, and selected ATA error counters when
+available. Missing disks and incomplete SMART queries are reported per disk.
+The command exits nonzero when the overview is incomplete. Drive health
+warnings appear in the report.

@@ -1,0 +1,23 @@
+[chown]
+path = "."
+user = "jellyfin"
+group = "jellyfin"
+dry-run = false
+
+[mover]
+src = "."
+dst = "/mnt/sdb/movies-hd"
+algo = "sampling"
+dry-run = false
+
+[route]
+dry-run = false
+timeout = "30s"
+
+[prune]
+dry-run = false
+timeout = "30s"
+
+[smart]
+devices = ["/dev/sda", "/dev/sdb"]
+timeout = "10s"
