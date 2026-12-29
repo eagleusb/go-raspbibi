@@ -17,4 +17,4 @@
 - Apply Go fixers with `go fix ./...` when needed.
 - Run tests with `CGO_ENABLED=0 go test -tags osusergo ./...`.
 - Run static analysis with `CGO_ENABLED=0 go vet -tags osusergo ./...`.
-- Use the host and cross-build commands in [Build and install](README.md#build-and-install).
+- Use the host and cross-build commands in [Installation](README.md#installation).

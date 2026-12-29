@@ -15,10 +15,10 @@ func init() {
 	features["prune"] = runTransmissionPrune
 }
 
-func runTransmissionRoute(ctx context.Context) {
+func runTransmissionRoute(ctx context.Context, settings config) {
 	fs := flag.NewFlagSet("route", flag.ExitOnError)
-	dryRun := fs.Bool("dry-run", false, "Show the matched destination using a read-only RPC request")
-	timeout := fs.Duration("timeout", 30*time.Second, "Maximum RPC request duration")
+	dryRun := fs.Bool("dry-run", settings.Route.DryRun, "Show the matched destination using a read-only RPC request")
+	timeout := fs.Duration("timeout", time.Duration(settings.Route.Timeout), "Maximum RPC request duration")
 	fs.Parse(os.Args[1:])
 	if fs.NArg() != 0 || *timeout <= 0 {
 		fs.Usage()
@@ -44,10 +44,10 @@ func executeTransmissionRoute(ctx context.Context, dryRun bool, timeout time.Dur
 	}, client, dryRun, os.Stdout)
 }
 
-func runTransmissionPrune(ctx context.Context) {
+func runTransmissionPrune(ctx context.Context, settings config) {
 	fs := flag.NewFlagSet("prune", flag.ExitOnError)
-	dryRun := fs.Bool("dry-run", false, "List expired torrents without removing them")
-	timeout := fs.Duration("timeout", 30*time.Second, "Maximum duration of the pruning RPC calls")
+	dryRun := fs.Bool("dry-run", settings.Prune.DryRun, "List expired torrents without removing them")
+	timeout := fs.Duration("timeout", time.Duration(settings.Prune.Timeout), "Maximum duration of the pruning RPC calls")
 	fs.Parse(os.Args[1:])
 	if fs.NArg() != 0 || *timeout <= 0 {
 		fs.Usage()

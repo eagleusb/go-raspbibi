@@ -4,11 +4,35 @@
   <img width="600" height="600" alt="raspbibi-600-600" src="https://github.com/user-attachments/assets/5a1550d9-a75f-489e-92b3-912c7dc8a073" />
 </p>
 
+## Configuration
+
+All commands read `/etc/raspbibi/config.toml`. Install the
+[example](config.example.toml) as shown below, or substitute your existing
+per-user TOML file. The file is root-owned and readable by service accounts.
+
+```sh
+sudo install -d -o root -g root -m 0755 /etc/raspbibi
+sudo install -o root -g root -m 0644 config.example.toml /etc/raspbibi/config.toml
+```
+
+Omitted settings use built-in defaults. CLI flags take precedence. Use absolute
+paths for scheduled jobs. Keep RPC credentials in the [service environment](#rpc).
+
+## Permissions
+
+- `chown` generally needs root to change file owners. A dry run only needs
+  access to inspect the target tree.
+- `smart` needs access to the block devices and their SMART commands. Typically,
+  run it with `sudo`.
+- `route` and `prune` need Transmission RPC access. The hook runs as the
+  Transmission service account.
+- `mover` needs read access to source files and write access to the affected directories.
+
 ## Transmission
 
 `raspbibi route` moves newly added torrents via RPC.
 
-### Build and install
+### Installation
 
 Go 1.26+. Choose one build.
 
@@ -29,7 +53,7 @@ Replace `bin/raspbibi` below if you cross-built.
 sudo install -m 0755 bin/raspbibi /usr/local/bin/raspbibi
 ```
 
-#### Enable the hook
+#### Hook
 
 For Transmission 4.1.0 beta2, stop the daemon and edit its active `settings.json`.
 
@@ -52,10 +76,12 @@ Merge these settings into the file.
 - Mount the media filesystems and create writable destination directories.
 - RPC defaults to `http://127.0.0.1:9091/transmission/rpc` without authentication.
 
-#### Optional remote RPC
+#### RPC
 
-Set `TRANSMISSION_RPC_URL` for a remote endpoint. For a systemd service, put the
-variables in `/etc/raspbibi/transmission.env` (root-owned, mode `0600`).
+Set `TRANSMISSION_RPC_URL` for a remote endpoint. Supply RPC settings as
+environment variables for each invocation, including any prune cron job.
+For the Transmission service, put the variables in
+`/etc/raspbibi/transmission.env` (root-owned, mode `0600`).
 
 ```ini
 TRANSMISSION_RPC_URL=https://transmission.example.com/transmission/rpc
@@ -66,7 +92,7 @@ TRANSMISSION_RPC_PASSWORD=your-password
 - Set the username and original password only when the server requires authentication.
   Authenticated RPC requires HTTPS outside loopback.
 
-#### Start Transmission
+#### Startup
 
 For shared media, configure [ownership and permissions](#chown) before starting
 Transmission. If you configured an RPC environment file, add it with
@@ -81,7 +107,7 @@ EnvironmentFile=/etc/raspbibi/transmission.env
 sudo systemctl start transmission-daemon
 ```
 
-### Routing rules
+### Routing
 
 Edit the [built-in rules](internal/transmission/rules.go) and rebuild to change routing.
 
@@ -117,7 +143,8 @@ TR_TORRENT_HASH='<torrent-info-hash>' \
   before skipping a torrent whose current directory matches the destination.
 - Relocation moves partial data immediately. Active torrents resume after the move.
 - **Requested relocation** means Transmission accepted the request. Check Transmission
-  before retrying after a timeout. The default is 30 seconds, adjustable with `-timeout`.
+  before retrying after a timeout.
+- Set `[route]` `timeout` in TOML or override it with `-timeout`. The default is `30s`.
 
 ### Prune
 
@@ -128,8 +155,10 @@ threshold.
 
 ```sh
 /usr/local/bin/raspbibi prune -dry-run
-/usr/local/bin/raspbibi prune
+/usr/local/bin/raspbibi prune -dry-run=false
 ```
+
+Set the scheduled job's timeout and dry-run mode in `[prune]`.
 
 > daily cron at 03:00
 
@@ -142,12 +171,19 @@ threshold.
 Apply shared ownership and permissions to media trees. Jellyfin can read media
 and delete entries from writable parent directories.
 
-```sh
-sudo /usr/local/bin/raspbibi chown -path /srv/media -dry-run
+Set the target in `/etc/raspbibi/config.toml`.
+
+```toml
+[chown]
+path = "/srv/media"
 ```
 
-- Defaults are `-path .`, `-user jellyfin`, and `-group jellyfin`.
-- With `-user jellyfin`, regular `.part` files belong to `debian-transmission` so
+```sh
+sudo /usr/local/bin/raspbibi chown -dry-run
+```
+
+- Set `user` and `group` in `[chown]` to change the default `jellyfin` ownership.
+- With `user = "jellyfin"`, regular `.part` files belong to `debian-transmission` so
   Transmission can rename them on completion. Keep `"rename-partial-files": true`
   in Transmission's `settings.json` for trees that mix active and completed downloads.
 - For a dedicated incomplete directory, run
@@ -155,32 +191,50 @@ sudo /usr/local/bin/raspbibi chown -path /srv/media -dry-run
   separately and keep it outside the Jellyfin ownership sweep.
 - Files get owner and group read/write access. Directories also get search access
   and setgid so new entries inherit the group.
-- Remove `-dry-run` to apply changes. Runs report changes and errors.
+- Use `-dry-run=false` to apply changes regardless of the configured dry-run mode.
 - Give `debian-transmission` access through the `jellyfin` group. If needed, use
   `sudo systemctl edit transmission-daemon` to add `SupplementaryGroups=jellyfin`
   under `[Service]`.
 - Set `"umask": "002"` in Transmission's `settings.json` for group-writable
   downloads. If Jellyfin creates shared files, set `UMask=0002` in its service.
 
+Set the `[chown]` target before adding this job to root's crontab.
+
 > daily cron at 04:00
 
 ```cron
-0 4 * * * /usr/local/bin/raspbibi chown -path /srv/media
+0 4 * * * /usr/local/bin/raspbibi chown
 ```
 
 ## Mover
 
+```toml
+[mover]
+src = "/mnt/sda/downloads"
+dst = "/mnt/sdb/movies-hd"
+```
+
 ```sh
-raspbibi mover -src /mnt/sda/downloads -dst /mnt/sdb/movies-hd -dry-run
+raspbibi mover -dry-run
 ```
 
 - Finds `.mkv` and `.mp4` files recursively, ignoring case and skipping names
   with season markers such as `S01`.
 - Moves files directly into the destination and sanitizes names. `Movie Name (2024).mkv`
   becomes `Movie.Name.2024.mkv`.
-- Defaults are `-src .`, `-dst /mnt/sdb/movies-hd`, and `-algo sampling`.
-  Use `-algo full` for full-file checksums.
+- Set `algo = "full"` for full-file checksums. The default is `sampling`.
 - Keep the destination outside the source tree. On a collision, the mover removes
   a duplicate source after byte-for-byte verification. Differing files overwrite
   the destination. A failed comparison leaves both files in place.
-- Remove `-dry-run` to apply moves.
+- Use `-dry-run=false` to apply moves regardless of the configured dry-run mode.
+
+## SMART
+
+Install `smartmontools`, then run the command below.
+
+```sh
+sudo raspbibi smart
+```
+
+The default disks are `/dev/sda` and `/dev/sdb`. Set `devices` and the per-disk
+`timeout` in `[smart]`.

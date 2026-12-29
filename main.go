@@ -10,7 +10,7 @@ import (
 	"syscall"
 )
 
-var features = map[string]func(context.Context){}
+var features = map[string]func(context.Context, config){}
 
 func featureList() string {
 	names := make([]string, 0, len(features))
@@ -41,6 +41,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	cfg, err := loadConfig(configPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Configuration error: %v\n", err)
+		os.Exit(1)
+	}
+
 	// Set up global signal handling for graceful shutdown
 	ctx, cancel := context.WithCancel(context.Background())
 	sigChan := make(chan os.Signal, 1)
@@ -53,5 +59,5 @@ func main() {
 		fmt.Println("\nInterrupted. Stopping after current operation completes...")
 	}()
 
-	run(ctx)
+	run(ctx, cfg)
 }

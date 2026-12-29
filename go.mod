@@ -4,6 +4,7 @@ go 1.26.0
 
 require (
 	github.com/hekmon/transmissionrpc/v3 v3.1.0
+	github.com/pelletier/go-toml/v2 v2.2.4
 	golang.org/x/sys v0.43.0
 )
 

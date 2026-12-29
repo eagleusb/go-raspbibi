@@ -13,12 +13,12 @@ func init() {
 	features["mover"] = runMover
 }
 
-func runMover(ctx context.Context) {
+func runMover(ctx context.Context, settings config) {
 	fs := flag.NewFlagSet("mover", flag.ExitOnError)
-	src := fs.String("src", ".", "Source directory")
-	dst := fs.String("dst", "/mnt/sdb/movies-hd", "Destination directory")
-	dryRun := fs.Bool("dry-run", false, "Show what would happen without actually moving files")
-	algo := fs.String("algo", "sampling", "Checksum algorithm: sampling (default) or full")
+	src := fs.String("src", settings.Mover.Src, "Source directory")
+	dst := fs.String("dst", settings.Mover.Dst, "Destination directory")
+	dryRun := fs.Bool("dry-run", settings.Mover.DryRun, "Show what would happen without actually moving files")
+	algo := fs.String("algo", settings.Mover.Algo, "Checksum algorithm: sampling (default) or full")
 	fs.Parse(os.Args[1:])
 
 	if fs.NArg() > 0 {
