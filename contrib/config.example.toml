@@ -1,0 +1,91 @@
+# Example configuration file for go-raspbibi with all supported options.
+#
+# Install to: /etc/raspbibi/config.toml
+#   sudo install -d -o root -g root -m 0755 /etc/raspbibi
+#   sudo install -o root -g root -m 0644 contrib/config.example.toml /etc/raspbibi/config.toml
+#
+# Notes:
+# - Decoding is strict (unknown sections or keys cause an error).
+# - If /etc/raspbibi/config.toml does not exist, built-in defaults are used.
+# - Any CLI flag overrides its corresponding TOML value for that invocation.
+# - Duration values use Go time.ParseDuration syntax (e.g. "500ms", "10s", "1m30s").
+# - Transmission RPC settings are NOT configured here; pass them via environment
+#   variables instead:
+#     TRANSMISSION_RPC_URL      (default: "http://127.0.0.1:9091/transmission/rpc")
+#     TRANSMISSION_RPC_USERNAME (optional; requires HTTPS outside loopback)
+#     TRANSMISSION_RPC_PASSWORD (optional; requires HTTPS outside loopback)
+
+[chown]
+# Target directory to recursively update ownership and permissions.
+# Must be non-empty.
+# Default: "."
+path = "."
+
+# Owner username for files and directories.
+# When set to "jellyfin", regular ".part" files are assigned to
+# "debian-transmission" so Transmission can rename them on completion.
+# Default: "jellyfin"
+user = "jellyfin"
+
+# Shared group name for files and directories.
+# Directories receive the setgid bit so new entries inherit this group.
+# Default: "jellyfin"
+group = "jellyfin"
+
+# Preview ownership and permission changes without modifying the filesystem.
+# Default: false
+dry-run = false
+
+[mover]
+# Source directory scanned recursively for ".mkv" and ".mp4" files
+# (case-insensitive). Names containing season markers (e.g. "S01") are skipped.
+# Must be non-empty.
+# Default: "."
+src = "."
+
+# Destination directory where matched movie files are moved and sanitized.
+# Must be non-empty and located outside the source tree.
+# Default: "/mnt/sdb/movies-hd"
+dst = "/mnt/sdb/movies-hd"
+
+# Checksum algorithm used for deduplication on name collisions.
+# Allowed values: "sampling", "full"
+# Default: "sampling"
+algo = "sampling"
+
+# Preview file moves and removals without modifying the filesystem.
+# Default: false
+dry-run = false
+
+[route]
+# Preview the matched destination using a read-only RPC lookup
+# (uses TR_TORRENT_NAME and TR_TORRENT_HASH) without relocating the torrent.
+# Default: false
+dry-run = false
+
+# Maximum duration for Transmission RPC requests.
+# Must be greater than 0.
+# Default: "30s"
+timeout = "30s"
+
+[prune]
+# List completed torrents eligible for removal (after 10 days of cumulative
+# seeding) without removing them.
+# Default: false
+dry-run = false
+
+# Maximum duration for pruning Transmission RPC calls.
+# Must be greater than 0.
+# Default: "30s"
+timeout = "30s"
+
+[smart]
+# Direct block device paths ("/dev/<name>") queried with `smartctl -a -j`.
+# Model and capacity are read from /sys/class/block/<name>.
+# Default: ["/dev/sda", "/dev/sdb"]
+devices = ["/dev/sda", "/dev/sdb"]
+
+# Maximum duration for each per-disk SMART query.
+# Must be greater than 0.
+# Default: "10s"
+timeout = "10s"

@@ -7,7 +7,7 @@
 - Load shared settings from `/etc/raspbibi/config.toml` via `config.go`
   (strict TOML decoding with `DisallowUnknownFields()`, falling back to
   built-in defaults when the file is missing; CLI flags take precedence).
-- Keep `config.example.toml` in sync when config keys or defaults change.
+- Keep `contrib/config.example.toml` in sync when config keys or defaults change.
   Update [README.md](README.md) when CLI usage, config, or subcommands change,
   and keep the Transmission hook setup and routing table in
   [ARCHITECTURE.md](ARCHITECTURE.md) in sync with the Go implementation.

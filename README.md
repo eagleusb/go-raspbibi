@@ -16,11 +16,11 @@ A single Go CLI binary that automates routine maintenance on a Raspberry Pi medi
 
 ## Configuration
 
-All subcommands read `/etc/raspbibi/config.toml` (see [config.example.toml](config.example.toml)). Missing files fall back to built-in defaults, and CLI flags take precedence.
+All subcommands read `/etc/raspbibi/config.toml` (see [contrib/config.example.toml](contrib/config.example.toml)). Missing files fall back to built-in defaults, and CLI flags take precedence.
 
 ```sh
 sudo install -d -o root -g root -m 0755 /etc/raspbibi
-sudo install -o root -g root -m 0644 config.example.toml /etc/raspbibi/config.toml
+sudo install -o root -g root -m 0644 contrib/config.example.toml /etc/raspbibi/config.toml
 ```
 
 Transmission RPC URL and credentials are passed via `TRANSMISSION_RPC_*` environment variables rather than TOML.

@@ -25,7 +25,7 @@ All commands load `/etc/raspbibi/config.toml` through `loadConfig` in `config.go
 - A missing file falls back to built-in defaults without error.
 - Duration fields use `configDuration` (`time.ParseDuration`).
 - CLI flags override TOML values for that invocation.
-- Keep `config.example.toml` synchronized with `config.go`.
+- Keep `contrib/config.example.toml` synchronized with `config.go`.
 
 Transmission RPC credentials are intentionally excluded from TOML and read from environment variables:
 
