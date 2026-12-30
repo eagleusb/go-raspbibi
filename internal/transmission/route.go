@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+
+	"github.com/eagleusb/go-raspbibi/internal/rules"
 )
 
 var torrentHash = regexp.MustCompile(`(?i)^[0-9a-f]{40}$`)
@@ -20,10 +22,10 @@ type Torrent struct {
 // Run requests relocation of just the hook's torrent. It never renames torrent
 // contents, stops/starts torrents, or uses the standalone filesystem mover.
 func Run(ctx context.Context, torrent Torrent, client Client, dryRun bool, output io.Writer) error {
-	return run(ctx, defaultRules[:], torrent, client, dryRun, output)
+	return run(ctx, rules.DefaultRules(), torrent, client, dryRun, output)
 }
 
-func run(ctx context.Context, rules []routeRule, torrent Torrent, client Client, dryRun bool, output io.Writer) error {
+func run(ctx context.Context, routeRules []rules.Rule, torrent Torrent, client Client, dryRun bool, output io.Writer) error {
 	if torrent.Name == "" {
 		return fmt.Errorf("TR_TORRENT_NAME is required")
 	}
@@ -33,19 +35,19 @@ func run(ctx context.Context, rules []routeRule, torrent Torrent, client Client,
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	rule, matched := matchRoute(rules, torrent.Name)
-	if matched && rule.destination == "" {
+	rule, matched := rules.Match(routeRules, torrent.Name)
+	if matched && rule.Destination == "" {
 		fmt.Fprintf(output, "Keeping %q in its existing download folder\n", torrent.Name)
 		return nil
 	}
-	var ebookRule routeRule
-	for _, candidate := range rules {
-		if candidate.name == "ebooks" && candidate.pattern == nil {
+	var ebookRule rules.Rule
+	for _, candidate := range routeRules {
+		if candidate.Name == rules.EbookRuleName && candidate.Pattern == nil {
 			ebookRule = candidate
 			break
 		}
 	}
-	if !matched && ebookRule.name == "" {
+	if !matched && ebookRule.Name == "" {
 		fmt.Fprintf(output, "Keeping %q in its existing download folder\n", torrent.Name)
 		return nil
 	}
@@ -54,15 +56,15 @@ func run(ctx context.Context, rules []routeRule, torrent Torrent, client Client,
 		return fmt.Errorf("check torrent files: %w", err)
 	}
 	if !matched || !hasVideo {
-		if hasVideo || !hasEbook || ebookRule.name == "" || ebookRule.destination == "" {
+		if hasVideo || !hasEbook || ebookRule.Name == "" || ebookRule.Destination == "" {
 			fmt.Fprintf(output, "Keeping %q: no matching supported files\n", torrent.Name)
 			return nil
 		}
 		rule = ebookRule
 	}
-	destination := filepath.Clean(rule.destination)
+	destination := filepath.Clean(rule.Destination)
 	if dryRun {
-		fmt.Fprintf(output, "[DRY-RUN] Would request relocation of %q to %q (rule %q)\n", torrent.Name, destination, rule.name)
+		fmt.Fprintf(output, "[DRY-RUN] Would request relocation of %q to %q (rule %q)\n", torrent.Name, destination, rule.Name)
 		return nil
 	}
 	if torrent.Dir != "" && filepath.Clean(torrent.Dir) == destination {
@@ -86,6 +88,6 @@ func run(ctx context.Context, rules []routeRule, torrent Torrent, client Client,
 	if err := client.Move(ctx, torrent.Hash, destination); err != nil {
 		return err
 	}
-	fmt.Fprintf(output, "Requested relocation of %q to %q (rule %q)\n", torrent.Name, destination, rule.name)
+	fmt.Fprintf(output, "Requested relocation of %q to %q (rule %q)\n", torrent.Name, destination, rule.Name)
 	return nil
 }

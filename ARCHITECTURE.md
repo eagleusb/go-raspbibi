@@ -10,9 +10,9 @@ Each subcommand has a thin Cobra command constructor in `cmd/raspbibi` (`package
 | --- | --- | --- |
 | `cmd/raspbibi/main.go` | `main` | Root Cobra command, hook dispatch, config loading, signal handling |
 | `cmd/raspbibi/config.go` | `main` | TOML configuration decoding and defaults |
-| `cmd/raspbibi/transmission.go` | `internal/transmission` | `route`, `prune` |
+| `cmd/raspbibi/transmission.go` | `internal/transmission`, `internal/rules` | `route`, `prune` |
 | `cmd/raspbibi/chown.go` | `internal/chown` | `chown` |
-| `cmd/raspbibi/mover.go` | `internal/mover`, `internal/utility` | `mover` |
+| `cmd/raspbibi/mover.go` | `internal/mover`, `internal/rules` | `mover` |
 | `cmd/raspbibi/smart.go` | `internal/smart` | `smart` |
 
 When invoked with no arguments and `TR_APP_VERSION` is set, `cmd/raspbibi/main.go` implicitly selects `route` so the binary can serve directly as Transmission's torrent-added hook. Global `SIGINT` and `SIGTERM` handlers cancel the root context for graceful shutdown.
@@ -60,7 +60,7 @@ Mount media filesystems and create writable destination directories before start
 
 ### Routing (`internal/transmission`)
 
-Rules live in `internal/transmission/rules.go` and require rebuilding to change.
+Rules live in `internal/rules/rules.go` and require rebuilding to change. Both `route` and `mover` reuse this shared matching engine.
 
 | Priority | Torrent and file match | Destination |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ Behavior:
 
 ## Mover (`internal/mover`)
 
-- Recursively finds `.mkv` and `.mp4` files (case-insensitive) while skipping names containing season markers such as `S01`.
+- Recursively finds supported video files (the same case-insensitive extension list used by `route` in `internal/rules`) while skipping files that match non-movie rules (such as `series` or `plus-belle-la-vie`).
 - Moves matching files directly into the destination directory and sanitizes names (e.g., `Movie Name (2024).mkv` → `Movie.Name.2024.mkv`).
 - Supports `sampling` (default) and `full` checksum algorithms via `algo`.
 - Destination must live outside the source tree.

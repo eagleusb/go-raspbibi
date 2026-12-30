@@ -1,4 +1,4 @@
-package transmission
+package rules
 
 import (
 	"path/filepath"
@@ -7,9 +7,10 @@ import (
 )
 
 func TestDefaultRules(t *testing.T) {
-	for _, rule := range defaultRules {
-		if rule.destination != "" && (!filepath.IsAbs(rule.destination) || strings.ContainsRune(rule.destination, 0)) {
-			t.Errorf("rule %q has invalid destination %q", rule.name, rule.destination)
+	defs := DefaultRules()
+	for _, rule := range defs {
+		if rule.Destination != "" && (!filepath.IsAbs(rule.Destination) || strings.ContainsRune(rule.Destination, 0)) {
+			t.Errorf("rule %q has invalid destination %q", rule.Name, rule.Destination)
 		}
 	}
 	for _, tt := range []struct {
@@ -36,9 +37,30 @@ func TestDefaultRules(t *testing.T) {
 		{"Class01E02.notes", "", "", false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			rule, matched := matchRoute(defaultRules[:], tt.name)
-			if matched != tt.matched || rule.name != tt.rule || rule.destination != tt.destination {
-				t.Fatalf("matchRoute = (%+v, %v), want rule %q, destination %q, matched %v", rule, matched, tt.rule, tt.destination, tt.matched)
+			rule, matched := Match(defs, tt.name)
+			if matched != tt.matched || rule.Name != tt.rule || rule.Destination != tt.destination {
+				t.Fatalf("Match(%q) = (%+v, %v), want rule %q, destination %q, matched %v", tt.name, rule, matched, tt.rule, tt.destination, tt.matched)
+			}
+		})
+	}
+}
+
+func TestClassifyFile(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		want FileKind
+	}{
+		{"movie.mkv", FileVideo},
+		{"movie.MP4", FileVideo},
+		{"clip.avi", FileVideo},
+		{"book.epub", FileEbook},
+		{"manual.PDF", FileEbook},
+		{"notes.txt", FileOther},
+		{"partial.mkv.part", FileOther},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := ClassifyFile(tt.name); got != tt.want {
+				t.Errorf("ClassifyFile(%q) = %v, want %v", tt.name, got, tt.want)
 			}
 		})
 	}

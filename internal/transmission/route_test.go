@@ -13,14 +13,16 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/eagleusb/go-raspbibi/internal/rules"
 )
 
 const testHash = "0123456789abcdef0123456789abcdef01234567"
 
-func testRules(destination string) []routeRule {
-	return []routeRule{
-		{name: "custom", pattern: regexp.MustCompile(`(?i)custom`)},
-		{name: "series", pattern: regexp.MustCompile(`(?i)s01e02`), destination: destination},
+func testRules(destination string) []rules.Rule {
+	return []rules.Rule{
+		{Name: "custom", Pattern: regexp.MustCompile(`(?i)custom`)},
+		{Name: "series", Pattern: regexp.MustCompile(`(?i)s01e02`), Destination: destination},
 	}
 }
 
@@ -271,7 +273,7 @@ func TestRouteChecksTorrentFiles(t *testing.T) {
 			}))
 			defer server.Close()
 			var output bytes.Buffer
-			err := run(t.Context(), defaultRules[:], Torrent{Name: "Film (2026)", Hash: testHash}, mustRPCClient(t, server.URL, "", ""), true, &output)
+			err := run(t.Context(), rules.DefaultRules(), Torrent{Name: "Film (2026)", Hash: testHash}, mustRPCClient(t, server.URL, "", ""), true, &output)
 			if (err != nil) != tt.wantErr || strings.Contains(output.String(), "Would request relocation") != tt.wantPreview || calls != 1 {
 				t.Fatalf("error=%v output=%q calls=%d", err, output.String(), calls)
 			}
@@ -317,7 +319,7 @@ func TestEbookRouting(t *testing.T) {
 			}))
 			defer server.Close()
 			var output bytes.Buffer
-			err := run(t.Context(), defaultRules[:], Torrent{Name: tt.torrentName, Hash: testHash}, mustRPCClient(t, server.URL, "", ""), true, &output)
+			err := run(t.Context(), rules.DefaultRules(), Torrent{Name: tt.torrentName, Hash: testHash}, mustRPCClient(t, server.URL, "", ""), true, &output)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -337,10 +339,10 @@ func TestEbookRouting(t *testing.T) {
 
 func TestEbookRelocation(t *testing.T) {
 	destination := t.TempDir()
-	rules := append([]routeRule(nil), defaultRules[:]...)
-	for i := range rules {
-		if rules[i].name == "ebooks" {
-			rules[i].destination = destination
+	routeRules := rules.DefaultRules()
+	for i := range routeRules {
+		if routeRules[i].Name == rules.EbookRuleName {
+			routeRules[i].Destination = destination
 		}
 	}
 	var moves int
@@ -376,7 +378,7 @@ func TestEbookRelocation(t *testing.T) {
 	}))
 	defer server.Close()
 	var output bytes.Buffer
-	err := run(t.Context(), rules, Torrent{Name: "Book collection", Hash: testHash}, mustRPCClient(t, server.URL, "", ""), false, &output)
+	err := run(t.Context(), routeRules, Torrent{Name: "Book collection", Hash: testHash}, mustRPCClient(t, server.URL, "", ""), false, &output)
 	if err != nil || moves != 1 || !strings.Contains(output.String(), "Requested relocation") {
 		t.Fatalf("error = %v, moves = %d, output = %q", err, moves, output.String())
 	}
