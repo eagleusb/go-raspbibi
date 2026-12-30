@@ -25,9 +25,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
         run: |
           mkdir -p dist
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags osusergo -o dist/raspbibi-linux-amd64 .
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -tags osusergo -o dist/raspbibi-linux-arm64 .
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -tags osusergo -o dist/raspbibi-linux-armv7 .
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags osusergo -o dist/raspbibi-linux-amd64 ./cmd/raspbibi
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -tags osusergo -o dist/raspbibi-linux-arm64 ./cmd/raspbibi
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -tags osusergo -o dist/raspbibi-linux-armv7 ./cmd/raspbibi
           (cd dist && sha256sum raspbibi-* > SHA256SUMS)
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'

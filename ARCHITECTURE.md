@@ -4,28 +4,28 @@ This document covers the internal layout, behavior, and operational details of `
 
 ## Package Layout
 
-Each subcommand has a thin Cobra command constructor in `package main`, registered on the root command in `main.go`. Core logic lives under `internal/`.
+Each subcommand has a thin Cobra command constructor in `cmd/raspbibi` (`package main`), registered on the root command in `cmd/raspbibi/main.go`. Core logic lives under `internal/`.
 
 | Entry point | Package | Subcommand(s) |
 | --- | --- | --- |
-| `main.go` | `main` | Root Cobra command, hook dispatch, config loading, signal handling |
-| `config.go` | `main` | TOML configuration decoding and defaults |
-| `transmission.go` | `internal/transmission` | `route`, `prune` |
-| `chown.go` | `internal/chown` | `chown` |
-| `mover.go` | `internal/mover`, `internal/utility` | `mover` |
-| `smart.go` | `internal/smart` | `smart` |
+| `cmd/raspbibi/main.go` | `main` | Root Cobra command, hook dispatch, config loading, signal handling |
+| `cmd/raspbibi/config.go` | `main` | TOML configuration decoding and defaults |
+| `cmd/raspbibi/transmission.go` | `internal/transmission` | `route`, `prune` |
+| `cmd/raspbibi/chown.go` | `internal/chown` | `chown` |
+| `cmd/raspbibi/mover.go` | `internal/mover`, `internal/utility` | `mover` |
+| `cmd/raspbibi/smart.go` | `internal/smart` | `smart` |
 
-When invoked with no arguments and `TR_APP_VERSION` is set, `main.go` implicitly selects `route` so the binary can serve directly as Transmission's torrent-added hook. Global `SIGINT` and `SIGTERM` handlers cancel the root context for graceful shutdown.
+When invoked with no arguments and `TR_APP_VERSION` is set, `cmd/raspbibi/main.go` implicitly selects `route` so the binary can serve directly as Transmission's torrent-added hook. Global `SIGINT` and `SIGTERM` handlers cancel the root context for graceful shutdown.
 
 ## Configuration
 
-All commands load `/etc/raspbibi/config.toml` through `loadConfig` in `config.go`:
+All commands load `/etc/raspbibi/config.toml` through `loadConfig` in `cmd/raspbibi/config.go`:
 
 - Decoding uses `github.com/pelletier/go-toml/v2` with `DisallowUnknownFields()`.
 - A missing file falls back to built-in defaults without error.
 - Duration fields use `configDuration` (`time.ParseDuration`).
 - CLI flags override TOML values for that invocation.
-- Keep `contrib/config.example.toml` synchronized with `config.go`.
+- Keep `contrib/config.example.toml` synchronized with `cmd/raspbibi/config.go`.
 
 Transmission RPC credentials are intentionally excluded from TOML and read from environment variables:
 
