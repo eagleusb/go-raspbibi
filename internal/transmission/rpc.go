@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/eagleusb/go-raspbibi/internal/rules"
 	"github.com/hekmon/transmissionrpc/v3"
 )
 
@@ -62,10 +63,10 @@ func (c Client) FileTypes(ctx context.Context, hash string) (hasVideo, hasEbook 
 		return false, false, fmt.Errorf("Transmission RPC must return one torrent with a file list")
 	}
 	for _, file := range torrents[0].Files {
-		switch strings.ToLower(filepath.Ext(file.Name)) {
-		case ".avi", ".flv", ".m2ts", ".m4v", ".mkv", ".mov", ".mp4", ".mpeg", ".mpg", ".webm", ".wmv":
+		switch rules.ClassifyFile(file.Name) {
+		case rules.FileVideo:
 			hasVideo = true
-		case ".epub", ".pdf", ".mobi", ".azw", ".azw3", ".fb2", ".djvu":
+		case rules.FileEbook:
 			hasEbook = true
 		}
 	}

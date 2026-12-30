@@ -11,7 +11,7 @@ A single Go CLI binary that automates routine maintenance on a Raspberry Pi medi
 - **`route`** — Transmission torrent-added hook that classifies newly added torrents (series, movies, ebooks) and moves them to the right library directory over RPC.
 - **`prune`** — Scheduled cleanup that removes completed torrent entries after 10 days of cumulative seeding while keeping downloaded files on disk.
 - **`chown`** — Shared ownership and permission sweep so Jellyfin and Transmission can collaborate on the same media trees.
-- **`mover`** — Recursive movie sorter that flattens `.mkv`/`.mp4` files into a destination folder with sanitized names and checksum-based deduplication.
+- **`mover`** — Recursive movie sorter that flattens supported video files into a destination folder with sanitized names and checksum-based deduplication.
 - **`smart`** — Quick disk health overview backed by `smartctl` (`smartmontools`) for configured block devices.
 
 ## Configuration

@@ -213,3 +213,41 @@ func TestUnreadableDestinationIsNotOverwritten(t *testing.T) {
 	expectContents(t, source, data)
 	expectContents(t, destination, old)
 }
+
+func TestMoverSkipsNonMovieRules(t *testing.T) {
+	src, dst := t.TempDir(), t.TempDir()
+	skipped := []string{
+		"Show.S01E02.1080p.mkv",
+		"Show.1x02.mkv",
+		"Plus.belle.la.vie.encore.plus.belle.S03E123.2024.1080p.mkv",
+		"Book.epub",
+		"notes.txt",
+	}
+	moved := []string{
+		"Film.2024.1080p.mkv",
+		"Classic.1999.avi",
+		"UntitledMovie.mp4",
+	}
+	for _, name := range append(append([]string(nil), skipped...), moved...) {
+		writeFile(t, filepath.Join(src, name), []byte(name), 0644)
+	}
+	if err := Run(t.Context(), Config{Src: src, Dst: dst, Algo: "sampling"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range skipped {
+		if _, err := os.Lstat(filepath.Join(src, name)); err != nil {
+			t.Errorf("expected %q to stay in source: %v", name, err)
+		}
+		if _, err := os.Lstat(filepath.Join(dst, name)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("expected %q not to be moved to destination: %v", name, err)
+		}
+	}
+	for _, name := range moved {
+		if _, err := os.Lstat(filepath.Join(src, name)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("expected %q to be moved from source: %v", name, err)
+		}
+		if _, err := os.Lstat(filepath.Join(dst, name)); err != nil {
+			t.Errorf("expected %q in destination: %v", name, err)
+		}
+	}
+}

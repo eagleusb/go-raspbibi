@@ -37,8 +37,8 @@ group = "jellyfin"
 dry-run = false
 
 [mover]
-# Source directory scanned recursively for ".mkv" and ".mp4" files
-# (case-insensitive). Names containing season markers (e.g. "S01") are skipped.
+# Source directory scanned recursively for supported video files (case-insensitive,
+# same extensions as `route`). Names matching non-movie rules (e.g. series) are skipped.
 # Must be non-empty.
 # Default: "."
 src = "."

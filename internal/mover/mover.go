@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/eagleusb/go-raspbibi/internal/utility"
+	"github.com/eagleusb/go-raspbibi/internal/rules"
 	"golang.org/x/sys/unix"
 )
 
@@ -18,14 +18,6 @@ type Config struct {
 	Dst    string
 	Algo   string
 	DryRun bool
-}
-
-// DefaultExtensions defines the file extensions eligible for moving.
-var DefaultExtensions = []string{".mkv", ".mp4"}
-
-// DefaultSkipPatterns defines filename patterns to skip.
-var DefaultSkipPatterns = []utility.Pattern{
-	utility.NewPattern(`(?i).*S[0-9][0-9].*`),
 }
 
 // Run executes the mover feature: walks the source directory, filters,
@@ -43,6 +35,7 @@ func Run(ctx context.Context, cfg Config) error {
 		}
 	}
 
+	matchRules := rules.DefaultRules()
 	var failures []error
 	err := filepath.WalkDir(cfg.Src, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
@@ -57,10 +50,10 @@ func Run(ctx context.Context, cfg Config) error {
 			return err
 		}
 
-		// Filter by extension
+		// Filter by supported video extensions shared with route.
 		originalExt := filepath.Ext(d.Name())
 		ext := strings.ToLower(originalExt)
-		if !utility.HasExtension(ext, DefaultExtensions) {
+		if rules.ClassifyFile(d.Name()) != rules.FileVideo {
 			if cfg.DryRun {
 				fmt.Printf("[DRY-RUN] Ignored (unsupported extension %s): %s\n", ext, d.Name())
 			}
@@ -70,18 +63,18 @@ func Run(ctx context.Context, cfg Config) error {
 		filename := d.Name()
 		base := strings.TrimSuffix(filename, originalExt)
 
-		// Skip files matching any skip pattern
-		if utility.MatchAny(filename, DefaultSkipPatterns) {
+		// Skip files matching any non-movie routing rule (such as series).
+		if rule, matched := rules.Match(matchRules, filename); matched && rule.Name != rules.MovieRuleName {
 			if cfg.DryRun {
-				fmt.Printf("[DRY-RUN] Would skip (matches pattern): %s\n", filename)
+				fmt.Printf("[DRY-RUN] Would skip (matches rule %q): %s\n", rule.Name, filename)
 			} else {
-				fmt.Printf("Skipping (matches pattern): %s\n", filename)
+				fmt.Printf("Skipping (matches rule %q): %s\n", rule.Name, filename)
 			}
 			return nil
 		}
 
 		// Sanitize filename
-		finalName := utility.FilterUnicode(utility.ReplaceCharacters(base)) + ext
+		finalName := FilterUnicode(ReplaceCharacters(base)) + ext
 		destPath := filepath.Join(cfg.Dst, finalName)
 
 		if err := processFile(ctx, cfg, path, destPath); err != nil {
