@@ -1,74 +1,66 @@
 package main
 
 import (
-	"context"
-	"flag"
 	"fmt"
-	"os"
 	"os/user"
 	"strconv"
 	"sync"
 
 	"github.com/eagleusb/go-raspbibi/internal/chown"
+	"github.com/spf13/cobra"
 )
 
-func init() {
-	features["chown"] = runChown
-}
+func newChownCmd(settings *config) *cobra.Command {
+	path := settings.Chown.Path
+	username := settings.Chown.User
+	groupname := settings.Chown.Group
+	dryRun := settings.Chown.DryRun
 
-func runChown(ctx context.Context, settings config) {
-	fs := flag.NewFlagSet("chown", flag.ExitOnError)
-	path := fs.String("path", settings.Chown.Path, "Target directory")
-	username := fs.String("user", settings.Chown.User, "Owner username")
-	groupname := fs.String("group", settings.Chown.Group, "Shared group name")
-	dryRun := fs.Bool("dry-run", settings.Chown.DryRun, "Show what would happen without making changes")
-	fs.Parse(os.Args[1:])
+	cmd := &cobra.Command{
+		Use:   "chown",
+		Short: "Reconcile shared ownership and permissions on media directories",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if path == "" {
+				return fmt.Errorf("--path is required")
+			}
 
-	if fs.NArg() > 0 {
-		fmt.Printf("Unexpected arguments %v\n", fs.Args())
-		fs.Usage()
-		os.Exit(1)
-	}
+			uid, err := lookupChownUID(username)
+			if err != nil {
+				return err
+			}
 
-	if *path == "" {
-		fs.Usage()
-		os.Exit(1)
-	}
+			g, err := user.LookupGroup(groupname)
+			if err != nil {
+				return err
+			}
+			gid, err := strconv.Atoi(g.Gid)
+			if err != nil {
+				return fmt.Errorf("invalid GID %q for group %s", g.Gid, groupname)
+			}
 
-	uid, err := lookupChownUID(*username)
-	if err != nil {
-		fmt.Printf("Error: %v\n", err)
-		os.Exit(1)
-	}
+			cfg := chown.Config{
+				Path:   path,
+				UID:    uid,
+				GID:    gid,
+				DryRun: dryRun,
+			}
+			if username == "jellyfin" {
+				cfg.ResolvePartialUID = sync.OnceValues(func() (int, error) {
+					return lookupChownUID("debian-transmission")
+				})
+			}
 
-	// Resolve GID
-	g, err := user.LookupGroup(*groupname)
-	if err != nil {
-		fmt.Printf("Error: %v\n", err)
-		os.Exit(1)
-	}
-	gid, err := strconv.Atoi(g.Gid)
-	if err != nil {
-		fmt.Printf("Error: invalid GID %q for group %s\n", g.Gid, *groupname)
-		os.Exit(1)
-	}
-
-	cfg := chown.Config{
-		Path:   *path,
-		UID:    uid,
-		GID:    gid,
-		DryRun: *dryRun,
-	}
-	if *username == "jellyfin" {
-		cfg.ResolvePartialUID = sync.OnceValues(func() (int, error) {
-			return lookupChownUID("debian-transmission")
-		})
+			return chown.Run(cmd.Context(), cfg)
+		},
 	}
 
-	if err := chown.Run(ctx, cfg); err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-		os.Exit(1)
-	}
+	flags := cmd.Flags()
+	flags.StringVar(&path, "path", path, "Target directory")
+	flags.StringVar(&username, "user", username, "Owner username")
+	flags.StringVar(&groupname, "group", groupname, "Shared group name")
+	flags.BoolVar(&dryRun, "dry-run", dryRun, "Show what would happen without making changes")
+	return cmd
 }
 
 func lookupChownUID(username string) (int, error) {

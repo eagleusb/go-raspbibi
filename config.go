@@ -55,8 +55,8 @@ type smartConfig struct {
 	Timeout configDuration `toml:"timeout"`
 }
 
-func loadConfig(path string) (config, error) {
-	cfg := config{
+func defaultConfig() config {
+	return config{
 		Chown: chownConfig{Path: ".", User: "jellyfin", Group: "jellyfin"},
 		Mover: moverConfig{Src: ".", Dst: "/mnt/sdb/movies-hd", Algo: "sampling"},
 		Route: rpcConfig{Timeout: configDuration(30 * time.Second)},
@@ -66,6 +66,10 @@ func loadConfig(path string) (config, error) {
 			Timeout: configDuration(10 * time.Second),
 		},
 	}
+}
+
+func loadConfig(path string) (config, error) {
+	cfg := defaultConfig()
 
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {

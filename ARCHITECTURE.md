@@ -4,11 +4,11 @@ This document covers the internal layout, behavior, and operational details of `
 
 ## Package Layout
 
-Each subcommand has a thin entry point in `package main` that registers itself in the `features` map via `init()`. Core logic lives under `internal/`.
+Each subcommand has a thin Cobra command constructor in `package main`, registered on the root command in `main.go`. Core logic lives under `internal/`.
 
 | Entry point | Package | Subcommand(s) |
 | --- | --- | --- |
-| `main.go` | `main` | Dispatch, config loading, signal handling |
+| `main.go` | `main` | Root Cobra command, hook dispatch, config loading, signal handling |
 | `config.go` | `main` | TOML configuration decoding and defaults |
 | `transmission.go` | `internal/transmission` | `route`, `prune` |
 | `chown.go` | `internal/chown` | `chown` |
@@ -82,7 +82,7 @@ Behavior:
 - The hook runs once metadata is available and checks the current download directory before skipping an already-placed torrent.
 - Relocation moves partial data immediately; active torrents resume afterward.
 - `Requested relocation` means Transmission accepted the RPC request. Check Transmission before retrying after a timeout.
-- `-dry-run` performs a read-only RPC lookup using `TR_TORRENT_NAME` and `TR_TORRENT_HASH` to preview the destination.
+- `--dry-run` performs a read-only RPC lookup using `TR_TORRENT_NAME` and `TR_TORRENT_HASH` to preview the destination.
 
 ### Pruning (`internal/transmission`)
 
@@ -94,7 +94,7 @@ Behavior:
 
 - Default ownership is `jellyfin:jellyfin` (configurable via `[chown]`).
 - When the target user is `jellyfin`, regular `.part` files are assigned to `debian-transmission` via `ResolvePartialUID` so Transmission can rename them on completion. Keep `"rename-partial-files": true` in Transmission's `settings.json` for mixed trees.
-- For a dedicated incomplete directory, run `chown -path /path/to/incomplete -user debian-transmission` separately and exclude it from the Jellyfin sweep.
+- For a dedicated incomplete directory, run `chown --path /path/to/incomplete --user debian-transmission` separately and exclude it from the Jellyfin sweep.
 - Files receive owner/group read-write access; directories also receive search access and setgid so new entries inherit the group.
 - Transmission should belong to the `jellyfin` group (e.g., `SupplementaryGroups=jellyfin` in its systemd override).
 - Set `"umask": "002"` in Transmission's `settings.json` and `UMask=0002` in Jellyfin's service if it creates shared files.

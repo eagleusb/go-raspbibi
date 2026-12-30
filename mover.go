@@ -1,52 +1,43 @@
 package main
 
 import (
-	"context"
-	"flag"
 	"fmt"
-	"os"
 
 	"github.com/eagleusb/go-raspbibi/internal/mover"
+	"github.com/spf13/cobra"
 )
 
-func init() {
-	features["mover"] = runMover
-}
+func newMoverCmd(settings *config) *cobra.Command {
+	src := settings.Mover.Src
+	dst := settings.Mover.Dst
+	algo := settings.Mover.Algo
+	dryRun := settings.Mover.DryRun
 
-func runMover(ctx context.Context, settings config) {
-	fs := flag.NewFlagSet("mover", flag.ExitOnError)
-	src := fs.String("src", settings.Mover.Src, "Source directory")
-	dst := fs.String("dst", settings.Mover.Dst, "Destination directory")
-	dryRun := fs.Bool("dry-run", settings.Mover.DryRun, "Show what would happen without actually moving files")
-	algo := fs.String("algo", settings.Mover.Algo, "Checksum algorithm: sampling (default) or full")
-	fs.Parse(os.Args[1:])
+	cmd := &cobra.Command{
+		Use:   "mover",
+		Short: "Recursively sanitize and move movie files to a destination directory",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if src == "" || dst == "" {
+				return fmt.Errorf("--src and --dst are required")
+			}
+			if algo != "sampling" && algo != "full" {
+				return fmt.Errorf("invalid algo %q, must be 'sampling' or 'full'", algo)
+			}
 
-	if fs.NArg() > 0 {
-		fmt.Printf("Unexpected arguments %v\n", fs.Args())
-		fs.Usage()
-		os.Exit(1)
+			return mover.Run(cmd.Context(), mover.Config{
+				Src:    src,
+				Dst:    dst,
+				Algo:   algo,
+				DryRun: dryRun,
+			})
+		},
 	}
 
-	if *src == "" || *dst == "" {
-		fs.Usage()
-		os.Exit(1)
-	}
-
-	if *algo != "sampling" && *algo != "full" {
-		fmt.Printf("Invalid algo %q, must be 'sampling' or 'full'\n", *algo)
-		fs.Usage()
-		os.Exit(1)
-	}
-
-	cfg := mover.Config{
-		Src:    *src,
-		Dst:    *dst,
-		Algo:   *algo,
-		DryRun: *dryRun,
-	}
-
-	if err := mover.Run(ctx, cfg); err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-		os.Exit(1)
-	}
+	flags := cmd.Flags()
+	flags.StringVar(&src, "src", src, "Source directory")
+	flags.StringVar(&dst, "dst", dst, "Destination directory")
+	flags.StringVar(&algo, "algo", algo, "Checksum algorithm: sampling (default) or full")
+	flags.BoolVar(&dryRun, "dry-run", dryRun, "Show what would happen without actually moving files")
+	return cmd
 }

@@ -1,29 +1,28 @@
 package main
 
 import (
-	"context"
-	"flag"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/eagleusb/go-raspbibi/internal/smart"
+	"github.com/spf13/cobra"
 )
 
-func init() {
-	features["smart"] = runSmart
-}
+func newSmartCmd(settings *config) *cobra.Command {
+	timeout := time.Duration(settings.Smart.Timeout)
 
-func runSmart(ctx context.Context, settings config) {
-	fs := flag.NewFlagSet("smart", flag.ExitOnError)
-	timeout := fs.Duration("timeout", time.Duration(settings.Smart.Timeout), "Maximum SMART query duration per disk")
-	fs.Parse(os.Args[1:])
-	if fs.NArg() != 0 || *timeout <= 0 {
-		fs.Usage()
-		os.Exit(1)
+	cmd := &cobra.Command{
+		Use:   "smart",
+		Short: "Show SMART disk health overview for configured block devices",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if timeout <= 0 {
+				return fmt.Errorf("--timeout must be greater than 0")
+			}
+			return smart.Run(cmd.Context(), cmd.OutOrStdout(), settings.Smart.Devices, timeout)
+		},
 	}
-	if err := smart.Run(ctx, os.Stdout, settings.Smart.Devices, *timeout); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+
+	cmd.Flags().DurationVar(&timeout, "timeout", timeout, "Maximum SMART query duration per disk")
+	return cmd
 }

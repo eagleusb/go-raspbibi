@@ -52,8 +52,8 @@ sudo install -m 0755 bin/raspbibi /usr/local/bin/raspbibi
 raspbibi <feature> [options]
 ```
 
-- Run `raspbibi route -dry-run` with `TR_TORRENT_NAME` and `TR_TORRENT_HASH` to preview routing without moving files.
-- Run `raspbibi prune -dry-run`, `raspbibi chown -dry-run`, or `raspbibi mover -dry-run` before applying changes.
+- Run `raspbibi route --dry-run` with `TR_TORRENT_NAME` and `TR_TORRENT_HASH` to preview routing without moving files.
+- Run `raspbibi prune --dry-run`, `raspbibi chown --dry-run`, or `raspbibi mover --dry-run` before applying changes.
 - Run `sudo raspbibi smart` to inspect configured disks.
 
 ## Documentation
