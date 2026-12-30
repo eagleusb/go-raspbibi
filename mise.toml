@@ -1,21 +1,21 @@
 [tasks.build]
 description = "Build native binary"
 env = { CGO_ENABLED = "0" }
-run = "go build -tags osusergo -o bin/raspbibi ."
+run = "go build -tags osusergo -o bin/raspbibi ./cmd/raspbibi"
 sources = ["go.mod", "go.sum", "**/*.go"]
 outputs = ["bin/raspbibi"]
 
 [tasks."build:arm64"]
 description = "Build Linux ARM64 binary"
 env = { CGO_ENABLED = "0", GOOS = "linux", GOARCH = "arm64" }
-run = "go build -tags osusergo -o bin/raspbibi-arm64 ."
+run = "go build -tags osusergo -o bin/raspbibi-arm64 ./cmd/raspbibi"
 sources = ["go.mod", "go.sum", "**/*.go"]
 outputs = ["bin/raspbibi-arm64"]
 
 [tasks."build:armv7"]
 description = "Build Linux ARMv7 binary"
 env = { CGO_ENABLED = "0", GOOS = "linux", GOARCH = "arm", GOARM = "7" }
-run = "go build -tags osusergo -o bin/raspbibi-armv7 ."
+run = "go build -tags osusergo -o bin/raspbibi-armv7 ./cmd/raspbibi"
 sources = ["go.mod", "go.sum", "**/*.go"]
 outputs = ["bin/raspbibi-armv7"]
 

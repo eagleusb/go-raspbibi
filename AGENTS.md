@@ -2,9 +2,9 @@
 
 ## Project layout
 
-- Find subcommand entry points in `chown.go`, `mover.go`, `smart.go`, and
-  `transmission.go`. Their implementations live under `internal/`.
-- Load shared settings from `/etc/raspbibi/config.toml` via `config.go`
+- Find subcommand entry points in `cmd/raspbibi/chown.go`, `cmd/raspbibi/mover.go`, `cmd/raspbibi/smart.go`, and
+  `cmd/raspbibi/transmission.go`. Their implementations live under `internal/`.
+- Load shared settings from `/etc/raspbibi/config.toml` via `cmd/raspbibi/config.go`
   (strict TOML decoding with `DisallowUnknownFields()`, falling back to
   built-in defaults when the file is missing; CLI flags take precedence).
 - Keep `contrib/config.example.toml` in sync when config keys or defaults change.

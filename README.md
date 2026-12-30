@@ -31,13 +31,13 @@ Go 1.26+ is required. Build with `mise` ([mise.toml](mise.toml)) or directly wit
 
 ```sh
 # Native
-CGO_ENABLED=0 go build -tags osusergo -o bin/raspbibi .
+CGO_ENABLED=0 go build -tags osusergo -o bin/raspbibi ./cmd/raspbibi
 
 # Linux ARM64
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -tags osusergo -o bin/raspbibi-arm64 .
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -tags osusergo -o bin/raspbibi-arm64 ./cmd/raspbibi
 
 # Linux ARMv7
-CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -tags osusergo -o bin/raspbibi-armv7 .
+CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -tags osusergo -o bin/raspbibi-armv7 ./cmd/raspbibi
 ```
 
 Install the binary (substitute the cross-built artifact if needed):
@@ -52,8 +52,8 @@ sudo install -m 0755 bin/raspbibi /usr/local/bin/raspbibi
 raspbibi <feature> [options]
 ```
 
-- Run `raspbibi route -dry-run` with `TR_TORRENT_NAME` and `TR_TORRENT_HASH` to preview routing without moving files.
-- Run `raspbibi prune -dry-run`, `raspbibi chown -dry-run`, or `raspbibi mover -dry-run` before applying changes.
+- Run `raspbibi route --dry-run` with `TR_TORRENT_NAME` and `TR_TORRENT_HASH` to preview routing without moving files.
+- Run `raspbibi prune --dry-run`, `raspbibi chown --dry-run`, or `raspbibi mover --dry-run` before applying changes.
 - Run `sudo raspbibi smart` to inspect configured disks.
 
 ## Documentation
