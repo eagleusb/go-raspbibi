@@ -1,0 +1,46 @@
+[tasks.build]
+description = "Build native binary"
+env = { CGO_ENABLED = "0" }
+run = "go build -tags osusergo -o bin/raspbibi ."
+sources = ["go.mod", "go.sum", "**/*.go"]
+outputs = ["bin/raspbibi"]
+
+[tasks."build:arm64"]
+description = "Build Linux ARM64 binary"
+env = { CGO_ENABLED = "0", GOOS = "linux", GOARCH = "arm64" }
+run = "go build -tags osusergo -o bin/raspbibi-arm64 ."
+sources = ["go.mod", "go.sum", "**/*.go"]
+outputs = ["bin/raspbibi-arm64"]
+
+[tasks."build:armv7"]
+description = "Build Linux ARMv7 binary"
+env = { CGO_ENABLED = "0", GOOS = "linux", GOARCH = "arm", GOARM = "7" }
+run = "go build -tags osusergo -o bin/raspbibi-armv7 ."
+sources = ["go.mod", "go.sum", "**/*.go"]
+outputs = ["bin/raspbibi-armv7"]
+
+[tasks.test]
+description = "Run tests"
+env = { CGO_ENABLED = "0" }
+run = "go test -tags osusergo ./..."
+
+[tasks.vet]
+description = "Run static analysis"
+env = { CGO_ENABLED = "0" }
+run = "go vet -tags osusergo ./..."
+
+[tasks.fmt]
+description = "Format Go code"
+run = "go fmt ./..."
+
+[tasks.fix]
+description = "Apply Go fixers"
+run = "go fix ./..."
+
+[tasks.check]
+description = "Run vet and tests"
+depends = ["vet", "test"]
+
+[tasks.clean]
+description = "Remove build artifacts"
+run = "rm -rf bin dist"

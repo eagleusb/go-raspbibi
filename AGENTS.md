@@ -2,10 +2,15 @@
 
 ## Project layout
 
-- Find subcommand entry points in `chown.go`, `mover.go`, and `transmission.go`.
-  Their implementations live under `internal/`.
-- Update the README when CLI usage changes. Keep the Transmission hook setup
-  and routing table in sync with the Go implementation.
+- Find subcommand entry points in `chown.go`, `mover.go`, `smart.go`, and
+  `transmission.go`. Their implementations live under `internal/`.
+- Load shared settings from `/etc/raspbibi/config.toml` via `config.go`
+  (strict TOML decoding with `DisallowUnknownFields()`, falling back to
+  built-in defaults when the file is missing; CLI flags take precedence).
+- Keep `config.example.toml` in sync when config keys or defaults change.
+  Update [README.md](README.md) when CLI usage, config, or subcommands change,
+  and keep the Transmission hook setup and routing table in
+  [ARCHITECTURE.md](ARCHITECTURE.md) in sync with the Go implementation.
 - For Transmission 4.1.0 beta2 behavior, consult the upstream
   [RPC specification](https://github.com/transmission/transmission/blob/4.1.0-beta.2/docs/rpc-spec.md),
   [configuration documentation](https://github.com/transmission/transmission/blob/4.1.0-beta.2/docs/Editing-Configuration-Files.md),
